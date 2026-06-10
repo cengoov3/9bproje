@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Physics Universe v5.0 - Auth & Save Update</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #02040a; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; }
+        
+        /* Giriş / Kayıt Ekranı */
+        #auth-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, #0a1128 0%, #02040a 100%);
+            z-index: 999; display: flex; justify-content: center; align-items: center;
+        }
+        .auth-box {
+            background: rgba(6, 11, 26, 0.9); padding: 30px; border-radius: 16px;
+            border: 1px solid rgba(0, 255, 204, 0.3); box-shadow: 0 0 30px rgba(0,255,204,0.15);
+            width: 340px; display: flex; flex-direction: column; gap: 15px; text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .auth-box h2 { color: #00ffcc; text-transform: uppercase; letter-spacing: 1px; font-size: 22px; }
+        .auth-box input {
+            background: #0f172a; border: 1px solid #334155; padding: 10px; border-radius: 6px;
+            color: #fff; outline: none; font-size: 14px; transition: border 0.2s;
+        }
+        .auth-box input:focus { border-color: #00ffcc; }
+        .auth-btn {
+            background: #00ffcc; color: #02040a; font-weight: bold; padding: 10px;
+            border: none; border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s;
+        }
+        .auth-btn:hover { background: #00ccaa; box-shadow: 0 0 15px rgba(0,255,204,0.4); }
+        .auth-alt-btn {
+            background: transparent; color: #94a3b8; font-size: 12px; cursor: pointer; border: none; text-decoration: underline;
+        }
+        .auth-alt-btn:hover { color: #fff; }
+        #auth-msg { font-size: 12px; color: #ff3366; min-height: 18px; }
+
+        /* Oyun Arayüz Yerleşimi */
+        #ui-layout {
+            position: absolute; top: 15px; left: 15px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; z-index: 100; max-height: 95vh; overflow-y: auto; padding-right: 5px;
+        }
+        #ui-layout::-webkit-scrollbar { width: 4px; }
+        #ui-layout::-webkit-scrollbar-thumb { background: #00ffcc; border-radius: 2px; }
+
+        .panel {
+            background: rgba(5, 9, 23, 0.9); padding: 14px; border-radius: 10px; backdrop-filter: blur(15px); border: 1px solid rgba(0, 255, 204, 0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.7); width: 290px; pointer-events: auto;
+        }
+        h1 { font-size: 18px; color: #00ffcc; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; text-shadow: 0 0 10px rgba(0,255,204,0.3); }
+        h3 { font-size: 12px; color: #33ccff; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        p { font-size: 12px; margin: 3px 0; color: #94a3b8; }
+        .slider-group { margin: 8px 0; display: flex; flex-direction: column; gap: 2px; }
+        .slider-group label { font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        .slider-group input { width: 100%; accent-color: #00ffcc; background: #1e293b; height: 4px; border-radius: 2px; outline: none; }
+        
+        .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
+        .type-btn {
+            background: #0f172a; border: 1px solid #334155; color: #94a3b8; padding: 5px; font-size: 11px; border-radius: 4px; cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .type-btn.selected { background: #00ffcc; color: #02040a; font-weight: bold; box-shadow: 0 0 10px rgba(0,255,204,0.3); border-color: #00ffcc; }
+
+        /* Sağ Üst Skor ve Kaydet Alanı */
+        #score-wrapper {
+            position: absolute; top: 15px; right: 15px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; z-index: 100;
+        }
+        #score-board { font-size: 22px; font-weight: bold; color: #ffcc00; text-shadow: 0 0 15px rgba(255,204,0,0.4); }
+        #user-tag { font-size: 12px; color: #33ccff; text-transform: uppercase; }
+        .action-btn {
+            background: #ffcc00; color: #02040a; border: none; padding: 6px 15px; font-size: 12px; font-weight: bold; border-radius: 4px; cursor: pointer; box-shadow: 0 4px 10px rgba(255,204,0,0.2); transition: all 0.2s;
+        }
+        .action-btn:hover { background: #e6b800; transform: translateY(-1px); }
+        #logout-btn { background: #475569; color: white; margin-top: 2px; }
+        #logout-btn:hover { background: #334155; }
+        #clear-btn { background: #ff3366 !important; color: white !important; font-weight: bold; border: none; }
+        
+        canvas { display: block; position: absolute; top:0; left:0; z-index: 1; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-box" id="login-box">
+            <h2 id="auth-title">Laboratuvar Girişi</h2>
+            <p id="auth-subtitle">Deney odasına girmek için kimlik doğrula.</p>
+            <input type="text" id="auth-user" placeholder="Kullanıcı Adı">
+            <input type="password" id="auth-pass" placeholder="Şifre">
+            <div id="auth-msg"></div>
+            <button class="auth-btn" id="btn-main-auth" onclick="handleAuthSubmit()">GİRİŞ YAP</button>
+            <button class="auth-alt-btn" id="btn-toggle-auth" onclick="toggleAuthMode()">Yeni Hesap Oluştur</button>
+        </div>
+    </div>
+
+    <div id="score-wrapper">
+        <div id="user-tag">Kullanıcı: <span id="current-username">Misafir</span></div>
+        <div id="score-board">SKOR: <span id="score-val">0</span></div>
+        <button class="action-btn" onclick="saveCurrentScore()">💾 SKORU KAYDET</button>
+        <button class="action-btn" id="logout-btn" onclick="logout()">🚪 ÇIKIŞ YAP</button>
+    </div>
+
+    <div id="ui-layout">
+        <div class="panel">
+            <h1>Cosmos Lab v5.0</h1>
+            <p>🖱️ <span style="color:#fff">Sol Tık + Sürükle:</span> Nesne Fırlat</p>
+            <p>🖱️ <span style="color:#00ffcc">Sağ Tık:</span> Çekim Merkezi Yerleştir</p>
+            <p>⌨️ <span style="color:#ff3366">SPACE:</span> Antigravite AÇ/KAPAT</p>
+        </div>
+
+        <div class="panel">
+            <h3>1. Nesne Seçimi</h3>
+            <div class="btn-grid">
+                <button id="btn-ball" class="type-btn selected" onclick="setObjectType('ball')">Plazma</button>
+                <button id="btn-crate" class="type-btn" onclick="setObjectType('crate')">Ağır Küp</button>
+                <button id="btn-anti" class="type-btn" style="color:#ffcc00" onclick="setObjectType('antimatter')">Antimadde</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>2. Laboratuvar Değişkenleri</h3>
+            <div class="slider-group">
+                <label><span>Zaman Akışı (Time Warp)</span><span id="v-speed">1.0x</span></label>
+                <input type="range" id="sl-speed" min="0" max="2" step="0.1" value="1" oninput="updatePhysicsParam('speed', this.value)">
+            </div>
+            <div class="slider-group">
+                <label><span>Hava Sürtünmesi</span><span id="v-fric">0.5%</span></label>
+                <input type="range" id="sl-fric" min="980" max="1000" step="1" value="995" oninput="updatePhysicsParam('fric', this.value)">
+            </div>
+            <div class="slider-group">
+                <label><span>Yüzey Esnekliği</span><span id="v-bounce">85%</span></label>
+                <input type="range" id="sl-bounce" min="10" max="100" step="5" value="85" oninput="updatePhysicsParam('bounce', this.value)">
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>3. Sistem Komutları</h3>
+            <div class="btn-grid" style="grid-template-columns: 1fr 1fr;">
+                <button class="type-btn" onclick="toggleGravityMode()">Çekim Değiştir</button>
+                <button id="clear-btn" class="type-btn" onclick="clearAll()">Temizle</button>
+            </div>
+            <p style="margin-top:5px; font-size:10px; text-align:center;" id="grav-lbl">Aktif Mod: Dünya Yerçekimi</p>
+        </div>
+    </div>
+
+    <canvas id="physicsCanvas"></canvas>
+
+    <script>
+        // --- HESAP VE VERİTABANI SİSTEMİ (LocalStorage) ---
+        let isRegisterMode = false;
+        let currentUser = null;
+        let score = 0;
+
+        function getAccounts() {
+            return JSON.parse(localStorage.getItem('lab_accounts')) || {};
+        }
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            const title = document.getElementById('auth-title');
+            const subtitle = document.getElementById('auth-subtitle');
+            const mainBtn = document.getElementById('btn-main-auth');
+            const toggleBtn = document.getElementById('btn-toggle-auth');
+            document.getElementById('auth-msg').textContent = "";
+
+            if (isRegisterMode) {
+                title.textContent = "Yeni Kayıt Oluştur";
+                subtitle.textContent = "Laboratuvarda benzersiz bir hesap aç.";
+                mainBtn.textContent = "KAYIT OL";
+                toggleBtn.textContent = "Zaten hesabım var, Giriş Yap";
+            } else {
+                title.textContent = "Laboratuvar Girişi";
+                subtitle.textContent = "Deney odasına girmek için kimlik doğrula.";
+                mainBtn.textContent = "GİRİŞ YAP";
+                toggleBtn.textContent = "Yeni Hesap Oluştur";
+            }
+        }
+
+        function handleAuthSubmit() {
+            const userInp = document.getElementById('auth-user').value.trim();
+            const passInp = document.getElementById('auth-pass').value.trim();
+            const msg = document.getElementById('auth-msg');
+
+            if (!userInp || !passInp) {
+                msg.textContent = "Alanlar boş bırakılamaz!";
+                return;
+            }
+
+            let accounts = getAccounts();
+
+            if (isRegisterMode) {
+                // Kayıt Olma İşlemi
+                if (accounts[userInp]) {
+                    msg.textContent = "Bu kullanıcı adı zaten alınmış!";
+                    return;
+                }
+                // Yeni Hesabı Veritabanına Yaz
+                accounts[userInp] = { password: passInp, score: 0 };
+                localStorage.setItem('lab_accounts', JSON.stringify(accounts));
+                msg.style.color = "#00ffcc";
+                msg.textContent = "Kayıt başarılı! Giriş yapılıyor...";
+                
+                setTimeout(() => { loginUser(userInp, 0); }, 1000);
+            } else {
+                // Giriş Yapma İşlemi
+                if (!accounts[userInp] || accounts[userInp].password !== passInp) {
+                    msg.style.color = "#ff3366";
+                    msg.textContent = "Hatalı kullanıcı adı veya şifre!";
+                    return;
+                }
+                // Başarılı Giriş
+                loginUser(userInp, accounts[userInp].score);
+            }
+        }
+
+        function loginUser(username, userScore) {
+            currentUser = username;
+            score = userScore;
+            
+            document.getElementById('current-username').textContent = username;
+            document.getElementById('score-val').textContent = score;
+            document.getElementById('auth-screen').style.display = "none";
+            
+            // Input temizle
+            document.getElementById('auth-user').value = "";
+            document.getElementById('auth-pass').value = "";
+            document.getElementById('auth-msg').textContent = "";
+        }
+
+        function saveCurrentScore() {
+            if (!currentUser) return;
+            let accounts = getAccounts();
+            if (accounts[currentUser]) {
+                accounts[currentUser].score = score;
+                localStorage.setItem('lab_accounts', JSON.stringify(accounts));
+                alert("🚀 Skorunuz (" + score + ") başarıyla hesabınıza kaydedildi!");
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            score = 0;
+            objects.length = 0;
+            planet = null;
+            document.getElementById('auth-screen').style.display = "flex";
+            if(isRegisterMode) toggleAuthMode();
+        }
+
+        // --- FİZİK MOTORU VE CANVAS KODLARI ---
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreText = document.getElementById('score-val');
+        const gravLabel = document.getElementById('grav-lbl');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let baseGravity = 0.5;
+        let gravity = baseGravity;
+        let antigravityActive = false;
+        let friction = 0.995;
+        let globalBounce = 0.85;
+        let timeScale = 1.0;
+        let currentObjectType = 'ball';
+
+        const objects = [];
+        const particles = [];
+        const portals = [];
+        const bumpers = [];
+        let planet = null;
+
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let dragCurrent = { x: 0, y: 0 };
+
+        const colors = ['#00ffcc', '#ff3366', '#ffcc00', '#9933ff', '#33ccff'];
+
+        function initMapElements() {
+            portals.length = 0; bumpers.length = 0;
+            const pSize = 100;
+            portals.push({ x: canvas.width * 0.3 - pSize/2, y: 40, w: pSize, h: 20 });
+            portals.push({ x: canvas.width * 0.7 - pSize/2, y: 40, w: pSize, h: 20 });
+            bumpers.push({ x: canvas.width * 0.25, y: canvas.height * 0.8, r: 45, angle: 0 });
+            bumpers.push({ x: canvas.width * 0.75, y: canvas.height * 0.8, r: 45, angle: 0 });
+        }
+
+        class Particle {
+            constructor(x, y, color, vx, vy) {
+                this.x = x; this.y = y; this.color = color;
+                this.vx = vx || (Math.random() - 0.5) * 4;
+                this.vy = vy || (Math.random() - 0.5) * 4;
+                this.size = Math.random() * 3 + 1;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.02 + 0.01;
+            }
+            update() {
+                this.x += this.vx * timeScale; this.y += this.vy * timeScale;
+                this.alpha -= this.decay * timeScale;
+            }
+            draw() {
+                ctx.save(); ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class PhysicsObject {
+            constructor(x, y, vx, vy, type) {
+                this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.type = type;
+                this.radius = type === 'ball' ? Math.random() * 6 + 10 : type === 'antimatter' ? 14 : 18;
+                this.mass = type === 'ball' ? 10 : type === 'antimatter' ? 15 : 40;
+                this.color = type === 'ball' ? colors[Math.floor(Math.random() * colors.length)] : type === 'antimatter' ? '#ffcc00' : '#475569';
+                this.isExploded = false;
+            }
+
+            update() {
+                if (!antigravityActive) {
+                    this.vy += gravity * (this.type === 'crate' ? 1.3 : 1) * timeScale;
+                } else {
+                    this.vy -= (this.type === 'ball' ? 0.08 : 0.03) * timeScale;
+                }
+
+                if (planet) {
+                    let dx = planet.x - this.x; let dy = planet.y - this.y;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist > 10) {
+                        let force = (planet.mass * this.mass) / (dist * dist);
+                        if (antigravityActive) force *= -1.5;
+                        this.vx += (dx / dist) * force * 0.1 * timeScale;
+                        this.vy += (dy / dist) * force * 0.1 * timeScale;
+                    }
+                }
+
+                this.vx *= Math.pow(friction, timeScale);
+                this.vy *= Math.pow(friction, timeScale);
+                this.x += this.vx * timeScale;
+                this.y += this.vy * timeScale;
+
+                if (this.x < -this.radius) this.x = canvas.width + this.radius;
+                if (this.x > canvas.width + this.radius) this.x = -this.radius;
+                if (this.y + this.radius > canvas.height) { this.y = canvas.height - this.radius; this.vy *= -globalBounce; }
+                if (this.y - this.radius < 0) { this.y = this.radius; this.vy *= -globalBounce; }
+
+                if (Math.random() > 0.4 && (Math.abs(this.vx) > 1 || Math.abs(this.vy) > 1)) {
+                    particles.push(new Particle(this.x, this.y, this.color));
+                }
+            }
+
+            explode() {
+                if (this.isExploded) return;
+                this.isExploded = true;
+                for (let i = 0; i < 30; i++) {
+                    let angle = Math.random() * Math.PI * 2;
+                    let speed = Math.random() * 8 + 2;
+                    particles.push(new Particle(this.x, this.y, '#ff4400', Math.cos(angle)*speed, Math.sin(angle)*speed));
+                }
+                objects.forEach(obj => {
+                    if (obj !== this) {
+                        let dx = obj.x - this.x; let dy = obj.y - this.y;
+                        let d = Math.sqrt(dx*dx + dy*dy);
+                        if (d < 180) { obj.vx += (dx/d) * 12; obj.vy += (dy/d) * 12; }
+                    }
+                });
+            }
+
+            draw() {
+                ctx.save(); ctx.beginPath(); ctx.fillStyle = this.color;
+                ctx.shadowBlur = antigravityActive ? 20 : 4; ctx.shadowColor = this.color;
+
+                if (this.type === 'ball') { ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill(); }
+                else if (this.type === 'crate') { ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2); }
+                else if (this.type === 'antimatter') { ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+                ctx.restore();
+            }
+        }
+
+        function resolveCollisions() {
+            for (let i = 0; i < objects.length; i++) {
+                for (let j = i + 1; j < objects.length; j++) {
+                    let o1 = objects[i]; let o2 = objects[j];
+                    let dx = o2.x - o1.x; let dy = o2.y - o1.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    let minDist = o1.radius + o2.radius;
+
+                    if (distance < minDist) {
+                        if (o1.type === 'antimatter' || o2.type === 'antimatter') {
+                            let impact = Math.sqrt((o1.vx-o2.vx)**2 + (o1.vy-o2.vy)**2);
+                            if (impact > 2) {
+                                if (o1.type === 'antimatter') o1.isExploded = true;
+                                if (o2.type === 'antimatter') o2.isExploded = true;
+                                continue;
+                            }
+                        }
+                        let overlap = minDist - distance;
+                        let nx = dx / distance; let ny = dy / distance;
+                        o1.x -= nx * overlap * 0.5; o1.y -= ny * overlap * 0.5;
+                        o2.x += nx * overlap * 0.5; o2.y += ny * overlap * 0.5;
+
+                        let kx = o1.vx - o2.vx; let ky = o1.vy - o2.vy;
+                        let p = 2 * (nx * kx + ny * ky) / (o1.mass + o2.mass);
+                        o1.vx -= p * o2.mass * nx; o1.vy -= p * o2.mass * ny;
+                        o2.vx += p * o1.mass * nx; o2.vy += p * o1.mass * ny;
+                    }
+                }
+            }
+        }
+
+        function setObjectType(type) {
+            currentObjectType = type;
+            document.querySelectorAll('.type-btn').forEach(b => { if(b.id) b.classList.remove('selected'); });
+            if(type === 'ball') document.getElementById('btn-ball').classList.add('selected');
+            if(type === 'crate') document.getElementById('btn-crate').classList.add('selected');
+            if(type === 'antimatter') document.getElementById('btn-anti').classList.add('selected');
+        }
+
+        function updatePhysicsParam(param, val) {
+            if (param === 'speed') { timeScale = parseFloat(val); document.getElementById('v-speed').textContent = val + 'x'; }
+            if (param === 'fric') { friction = parseInt(val) / 1000; document.getElementById('v-fric').textContent = ((1000-val)/10).toFixed(1) + '%'; }
+            if (param === 'bounce') { globalBounce = parseInt(val) / 100; document.getElementById('v-bounce').textContent = val + '%'; }
+        }
+
+        let currentGravPreset = 1;
+        function toggleGravityMode() {
+            currentGravPreset = currentGravPreset >= 4 ? 1 : currentGravPreset + 1;
+            document.querySelectorAll('.mode-item').forEach(el => el.classList.remove('current-mode'));
+            if(currentGravPreset === 1) { baseGravity = 0.5; gravLabel.textContent = "Aktif Mod: Dünya Yerçekimi"; document.getElementById('m1').classList.add('current-mode'); }
+            if(currentGravPreset === 2) { baseGravity = 0.08; gravLabel.textContent = "Aktif Mod: Ay Yerçekimi"; document.getElementById('m2').classList.add('current-mode'); }
+            if(currentGravPreset === 3) { baseGravity = 1.3; gravLabel.textContent = "Aktif Mod: Jüpiter Yerçekimi"; document.getElementById('m3').classList.add('current-mode'); }
+            if(currentGravPreset === 4) { baseGravity = -0.2; gravLabel.textContent = "Aktif Mod: Kuantum (Ters Yön)"; document.getElementById('m4').classList.add('current-mode'); }
+            gravity = baseGravity;
+        }
+
+        function clearAll() { objects.length = 0; particles.length = 0; planet = null; }
+
+        window.addEventListener('contextmenu', e => e.preventDefault());
+        
+        window.addEventListener('mousedown', (e) => {
+            if (document.getElementById('auth-screen').style.display !== "none") return;
+            if (e.clientX > 310 || e.clientY > 360) {
+                if (e.button === 2) {
+                    if (planet && Math.sqrt((e.clientX-planet.x)**2 + (e.clientY-planet.y)**2) < 40) planet = null;
+                    else planet = { x: e.clientX, y: e.clientY, mass: 250, r: 25 };
+                } else {
+                    isDragging = true; dragStart = { x: e.clientX, y: e.clientY }; dragCurrent = { x: e.clientX, y: e.clientY };
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => { if (isDragging) dragCurrent = { x: e.clientX, y: e.clientY }; });
+        window.addEventListener('mouseup', (e) => {
+            if (isDragging && e.button === 0) {
+                isDragging = false;
+                const vx = (dragStart.x - dragCurrent.x) * 0.15; const vy = (dragStart.y - dragCurrent.y) * 0.15;
+                objects.push(new PhysicsObject(dragStart.x, dragStart.y, vx, vy, currentObjectType));
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { 
+                antigravityActive = !antigravityActive; 
+                document.getElementById('status').textContent = antigravityActive ? "ANTİGRAVİTE AKTİF 🛸" : "YERÇEKİMİ AKTİF"; 
+                document.getElementById('status').className = antigravityActive ? "active" : ""; 
+            }
+        });
+
+        function animate() {
+            ctx.fillStyle = 'rgba(2, 4, 10, 0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Portallar
+            portals.forEach(p => {
+                ctx.fillStyle = 'rgba(255, 0, 255, 0.15)'; ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 3;
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ff00ff';
+                ctx.fillRect(p.x, p.y, p.w, p.h); ctx.strokeRect(p.x, p.y, p.w, p.h);
+                ctx.shadowBlur = 0;
+            });
+
+            // Kalkanlar
+            bumpers.forEach(b => {
+                b.angle += 0.02 * timeScale;
+                ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
+                ctx.strokeStyle = '#33ccff'; ctx.lineWidth = 4; ctx.shadowBlur = 20; ctx.shadowColor = '#33ccff';
+                ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI, true); ctx.stroke();
+                ctx.restore(); ctx.shadowBlur = 0;
+
+                objects.forEach(obj => {
+                    let d = Math.sqrt((obj.x-b.x)**2 + (obj.y-b.y)**2);
+                    if (d < b.r + obj.radius) {
+                        let nx = (obj.x - b.x) / d; let ny = (obj.y - b.y) / d;
+                        obj.vx = nx * 14; obj.vy = ny * 14;
+                        for(let k=0; k<8; k++) particles.push(new Particle(obj.x, obj.y, '#33ccff'));
+                    }
+                });
+            });
+
+            if (planet) {
+                ctx.beginPath(); ctx.arc(planet.x, planet.y, planet.r, 0, Math.PI*2);
+                ctx.fillStyle = antigravityActive ? '#ff3366' : '#00ffcc';
+                ctx.shadowBlur = 30; ctx.shadowColor = ctx.fillStyle;
+                ctx.fill(); ctx.shadowBlur = 0;
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update(); particles[i].draw();
+                if (particles[i].alpha <= 0) particles.splice(i, 1);
+            }
+
+            resolveCollisions();
+
+            for (let i = objects.length - 1; i >= 0; i--) {
+                let obj = objects[i]; obj.update(); obj.draw();
+
+                if (obj.isExploded) { obj.explode(); objects.splice(i, 1); continue; }
+
+                portals.forEach(p => {
+                    if (obj.x > p.x && obj.x < p.x + p.w && obj.y > p.y && obj.y < p.y + p.h) {
+                        if (currentUser) { // Sadece giriş yapılmışsa skor artar
+                            score += obj.type === 'crate' ? 35 : obj.type === 'antimatter' ? 50 : 15;
+                            scoreText.textContent = score;
+                        }
+                        for(let k=0; k<20; k++) particles.push(new Particle(obj.x, obj.y, '#ff00ff'));
+                        objects.splice(i, 1);
+                    }
+                });
+            }
+
+            if (isDragging) {
+                ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCurrent.x, dragCurrent.y);
+                ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 2; ctx.stroke();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; initMapElements(); });
+        initMapElements();
+        animate();
+    </script>
+</body>
+</html>
